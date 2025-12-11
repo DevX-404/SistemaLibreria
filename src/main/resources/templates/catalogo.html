@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>Librería Online</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .libro-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .libro-card:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .precio {
+            font-size: 1.2rem;
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .hero-section {
+            background: linear-gradient(to right, #2c3e50, #4ca1af);
+            color: white;
+            padding: 40px 0;
+            margin-bottom: 30px;
+        }
+        .card-img-top {
+            height: 250px;
+            object-fit: cover;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <!-- BARRA DE NAVEGACIÓN -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">📚 Mi Librería Online</a>
+            <div class="ms-auto">
+                <!-- Enlace al Login Manual -->
+                <a href="/login" class="btn btn-outline-light btn-sm">🔒 Acceso Admin</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MENSAJE DE ÉXITO (Si vienes de comprar) -->
+    <div th:if="${param.exito}" class="container mt-3">
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <strong>¡Gracias por tu compra!</strong> Tu pedido ha sido procesado correctamente.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+
+    <!-- BANNER + BUSCADOR -->
+    <div class="hero-section text-center">
+        <h1>Bienvenido a nuestra librería</h1>
+        <p>Encuentra tus historias favoritas al mejor precio</p>
+        
+        <!-- BUSCADOR PÚBLICO -->
+        <div class="container mt-4">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <form action="/" method="get" class="d-flex">
+                        <input class="form-control me-2" type="search" name="palabraClave" 
+                               placeholder="¿Qué libro buscas hoy?" 
+                               th:value="${palabraClave}" aria-label="Search">
+                        <button class="btn btn-warning" type="submit">🔍 Buscar</button>
+                        <a href="/" class="btn btn-outline-light ms-2" th:if="${palabraClave != null}">❌</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GRILLA DE LIBROS -->
+    <div class="container mb-5">
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+
+            <!-- Bucle de Libros -->
+            <div class="col" th:each="libro : ${libros}">
+                <div class="card h-100 libro-card">
+                    
+                    <!-- IMAGEN o EMOJI -->
+                    <!-- Opción A: Si tiene URL -->
+                    <img th:if="${libro.imagenUrl != null && !libro.imagenUrl.isEmpty()}" 
+                         th:src="${libro.imagenUrl}" class="card-img-top" alt="Portada">
+                    
+                    <!-- Opción B: Si NO tiene URL (Fallback) -->
+                    <div th:if="${libro.imagenUrl == null || libro.imagenUrl.isEmpty()}" 
+                         class="bg-secondary text-white d-flex align-items-center justify-content-center"
+                         style="height: 250px;">
+                        <span style="font-size: 4rem;">📖</span>
+                    </div>
+
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${libro.titulo}">Título</h5>
+                        <p class="card-text text-muted" th:text="${libro.autor}">Autor</p>
+                        <p class="card-text">
+                            <span class="badge bg-info text-dark" th:text="${libro.categoria}">Categoría</span>
+                        </p>
+                        
+                        <!-- SINOPSIS (Si existe) -->
+                        <p class="card-text mt-2 small text-muted">
+                            <span th:text="${libro.sinopsis != null && !libro.sinopsis.isEmpty() ? libro.sinopsis : 'Sin descripción disponible.'}"></span>
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <!-- Precio Formateado -->
+                            <span class="precio" th:text="${'S/ ' + #numbers.formatDecimal(libro.precio, 1, 2)}">S/ 0.00</span>
+
+                            <!-- BOTONES DE ACCIÓN -->
+                            <!-- Botón Comprar (Solo si hay stock) -->
+                            <a th:if="${libro.stock > 0}" 
+                               th:href="@{/comprar/{id}(id=${libro.id})}"
+                               class="btn btn-primary">
+                               🛒 Comprar
+                            </a>
+                            
+                            <!-- Etiqueta Agotado (Si stock es 0) -->
+                            <span th:if="${libro.stock == 0}" class="badge bg-secondary p-2">Agotado</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer text-muted text-end" style="font-size: 0.8rem;">
+                        Stock disponible: <span th:text="${libro.stock}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

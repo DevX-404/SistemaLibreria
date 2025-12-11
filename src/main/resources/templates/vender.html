@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Punto de Venta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Iconos de Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f2f5; }
+        .pos-card { border: none; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .book-cover { height: 150px; width: 110px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+
+    <div class="card pos-card" style="max-width: 650px; width: 100%;">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3" style="border-radius: 15px 15px 0 0;">
+            <h4 class="m-0"><i class="bi bi-shop"></i> Venta en Mostrador</h4>
+            <span class="badge bg-warning text-dark">Modo Admin</span>
+        </div>
+        
+        <div class="card-body p-4">
+            
+            <!-- INFORMACIÓN DEL PRODUCTO -->
+            <div class="d-flex mb-4">
+                <!-- Imagen del libro (si tiene) o Placeholder -->
+                <div class="me-4 flex-shrink-0">
+                    <img th:if="${libro.imagenUrl != null && !libro.imagenUrl.isEmpty()}" 
+                         th:src="${libro.imagenUrl}" class="book-cover" alt="Portada">
+                    <div th:if="${libro.imagenUrl == null || libro.imagenUrl.isEmpty()}" 
+                         class="bg-secondary text-white d-flex align-items-center justify-content-center book-cover">
+                        <i class="bi bi-book" style="font-size: 2.5rem;"></i>
+                    </div>
+                </div>
+
+                <div class="flex-grow-1">
+                    <h5 class="text-muted mb-1">Producto a vender:</h5>
+                    <h2 class="fw-bold mb-2" th:text="${libro.titulo}">Título del Libro</h2>
+                    <p class="text-muted mb-2"><i class="bi bi-person"></i> <span th:text="${libro.autor}">Autor</span></p>
+                    
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-info text-dark p-2"><i class="bi bi-tag"></i> <span th:text="${libro.categoria}">Categoría</span></span>
+                        <span class="fs-5 fw-bold text-success">Precio: S/ <span id="precioUnitario" th:text="${libro.precio}">0.00</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- FORMULARIO DE VENTA -->
+            <form action="/procesarVenta" method="post" class="row g-3">
+                <input type="hidden" name="idLibro" th:value="${libro.id}">
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Stock Disponible</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-box-seam"></i></span>
+                        <input type="text" class="form-control" th:value="${libro.stock}" disabled>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-primary">Cantidad a Vender</label>
+                    <input type="number" name="cantidad" id="cantidadInput" class="form-control border-primary" 
+                           value="1" min="1" th:max="${libro.stock}" required oninput="calcularTotal()">
+                </div>
+
+                <!-- CAJA DE TOTAL -->
+                <div class="col-12 mt-4">
+                    <div class="alert alert-primary d-flex justify-content-between align-items-center m-0">
+                        <span class="fs-5">Total a Cobrar:</span>
+                        <span class="fs-3 fw-bold" id="totalDisplay">S/ 0.00</span>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <a href="/inventario" class="btn btn-outline-secondary w-100 py-2">Cancelar</a>
+                </div>
+                <div class="col-6">
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+                        <i class="bi bi-check-circle-fill"></i> Confirmar Venta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script simple para calcular total al instante -->
+    <script>
+        function calcularTotal() {
+            let precio = parseFloat(document.getElementById('precioUnitario').innerText);
+            let cantidad = parseInt(document.getElementById('cantidadInput').value) || 0;
+            let total = precio * cantidad;
+            document.getElementById('totalDisplay').innerText = "S/ " + total.toFixed(2);
+        }
+        calcularTotal(); // Ejecutar al inicio
+    </script>
+
+</body>
+</html>

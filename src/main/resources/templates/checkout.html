@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Finalizar Compra</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light d-flex align-items-center justify-content-center" style="min-height: 100vh; padding: 20px 0;">
+
+    <div class="card shadow p-4" style="max-width: 600px; width: 100%;">
+        <div class="text-center mb-4">
+            <h2>🛍️ Resumen de Compra</h2>
+            <p class="text-muted">Completa los datos para recibir tu pedido</p>
+        </div>
+
+        <!-- DETALLE DEL PRODUCTO -->
+        <div class="d-flex align-items-center mb-3 border-bottom pb-3">
+            <div class="me-3">
+                <img th:if="${libro.imagenUrl != null && !libro.imagenUrl.isEmpty()}" 
+                     th:src="${libro.imagenUrl}" 
+                     class="rounded" 
+                     style="width: 80px; height: 100px; object-fit: cover;" 
+                     alt="Portada">
+                
+                <div th:if="${libro.imagenUrl == null || libro.imagenUrl.isEmpty()}" 
+                     class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" 
+                     style="width: 80px; height: 100px; font-size: 2rem;">
+                    📖
+                </div>
+            </div>
+            <div>
+                <h5 class="m-0" th:text="${libro.titulo}">Título Libro</h5>
+                <small class="text-muted" th:text="${libro.autor}">Autor</small>
+                <div class="text-success fw-bold mt-1">
+                    Precio Unitario: S/ <span id="precioUnitario" th:text="${libro.precio}">0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <form action="/procesarCompraOnline" method="post">
+            <input type="hidden" name="idLibro" th:value="${libro.id}">
+
+            <!-- 1. CANTIDAD (CAMBIADO A INPUT NUMBER) -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">Cantidad:</label>
+                <!-- 
+                     type="number": Permite flechitas arriba/abajo
+                     min="1": No deja poner 0 o negativos
+                     th:max: No deja pedir más del stock real
+                     oninput: Recalcula el precio mientras escribes
+                -->
+                <input type="number" name="cantidad" id="cantidad" class="form-control" 
+                       value="1" min="1" th:max="${libro.stock}" 
+                       oninput="calcularTotal()" onchange="calcularTotal()" required>
+                <div class="form-text">Stock disponible: <span th:text="${libro.stock}"></span> unidades</div>
+            </div>
+
+            <!-- 2. MÉTODO DE ENTREGA -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">Método de Entrega:</label>
+                <div class="card p-3">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="tipoEntrega" id="retiro" value="TIENDA" checked onchange="toggleDelivery()">
+                        <label class="form-check-label" for="retiro">
+                            🏪 Recoger en Tienda (Gratis)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="tipoEntrega" id="delivery" value="DELIVERY" onchange="toggleDelivery()">
+                        <label class="form-check-label" for="delivery">
+                            🛵 Delivery (Costo adicional)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ZONA Y DIRECCIÓN (Solo visible si es Delivery) -->
+            <div id="seccionDelivery" style="display: none;">
+                <div class="mb-3">
+                    <label class="form-label">Zona de Reparto (Chiclayo):</label>
+                    <select name="zonaDelivery" id="zonaDelivery" class="form-select" onchange="calcularTotal()">
+                        <option value="7">Chiclayo Centro - S/ 7.00</option>
+                        <option value="8">Jose Leonardo Ortiz (JLO) - S/ 8.00</option>
+                        <option value="9">La Victoria - S/ 9.00</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Dirección Exacta:</label>
+                    <input type="text" name="direccion" id="direccionInput" class="form-control" placeholder="Ej: Av. Balta 123, 2do Piso">
+                </div>
+            </div>
+
+            <!-- 4. DATOS DE CONTACTO -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">Correo Electrónico:</label>
+                <input type="email" class="form-control" placeholder="tu@correo.com" required>
+            </div>
+
+            <!-- TOTAL FINAL GRANDE -->
+            <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white border rounded">
+                <h4 class="m-0">Total a Pagar:</h4>
+                <h3 class="m-0 text-primary fw-bold" id="totalTexto">S/ 0.00</h3>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fs-5">Confirmar Pedido</button>
+            <a href="/" class="btn btn-link w-100 mt-2 text-decoration-none text-muted">Cancelar y volver</a>
+        </form>
+    </div>
+
+    <!-- SCRIPT PARA CALCULAR TOTAL Y MOSTRAR CAMPOS -->
+    <script th:inline="javascript">
+        function toggleDelivery() {
+            const esDelivery = document.getElementById("delivery").checked;
+            const seccion = document.getElementById("seccionDelivery");
+            const inputDireccion = document.getElementById("direccionInput");
+            
+            if (esDelivery) {
+                seccion.style.display = "block";
+                inputDireccion.required = true; 
+            } else {
+                seccion.style.display = "none";
+                inputDireccion.required = false; 
+                inputDireccion.value = ""; 
+            }
+            calcularTotal();
+        }
+
+        function calcularTotal() {
+            // 1. Obtener precio del libro
+            let precioUnitario = parseFloat(document.getElementById("precioUnitario").innerText);
+            
+            // 2. Obtener cantidad (Si está vacío o es inválido, asumimos 0 para que no salga NaN)
+            let inputCantidad = document.getElementById("cantidad").value;
+            let cantidad = inputCantidad ? parseInt(inputCantidad) : 0;
+            
+            // Validar que no sea negativo
+            if (cantidad < 0) cantidad = 0;
+
+            // 3. Obtener costo de envío
+            let costoEnvio = 0;
+            if (document.getElementById("delivery").checked) {
+                costoEnvio = parseFloat(document.getElementById("zonaDelivery").value);
+            }
+
+            // 4. Calcular y mostrar
+            let total = (precioUnitario * cantidad) + costoEnvio;
+            document.getElementById("totalTexto").innerText = "S/ " + total.toFixed(2);
+        }
+
+        // Ejecutar al inicio
+        calcularTotal();
+    </script>
+
+</body>
+</html>
